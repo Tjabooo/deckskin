@@ -103,6 +103,20 @@ def set_ini_key(path, section, key, value):
         fh.write("\n".join(out) + "\n")
 
 
+def foreign_rice():
+    """Name of a rice (desktop switcher, e.g. orchard) that brings its own cursor, or None.
+
+    `rice switch NAME` writes NAME to $XDG_STATE_HOME/rice/active; "default" or no file means the
+    normal desktop, whose cursor deckskin owns."""
+    state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    try:
+        with open(os.path.join(state, "rice", "active")) as fh:
+            name = fh.read().strip()
+    except OSError:
+        return None
+    return name if name and name != "default" else None
+
+
 def install_cursor(pal, size):
     icons = os.path.join(DATA, "icons")
     os.makedirs(icons, exist_ok=True)
@@ -279,7 +293,11 @@ def cmd_install(a):
     pal, slug = load(a.palette)
     every = not (a.cursor or a.firefox or a.spotify)
     if a.cursor or every:
-        install_cursor(pal, a.size)
+        rice = foreign_rice()
+        if rice:
+            say(f"cursor left alone: the {rice} desktop is active and has its own")
+        else:
+            install_cursor(pal, a.size)
     if a.firefox or every:
         install_firefox(pal, slug, a.restart_firefox)
     if a.spotify or every:
